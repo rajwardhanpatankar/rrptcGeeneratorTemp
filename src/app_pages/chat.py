@@ -30,6 +30,21 @@ def build_prompt(template, ticket):
 
 st.caption("Enter a request containing a Jira ticket key, for example: create test cases for QA-102")
 
+config = load_config()
+provider_labels = {
+    "ollama": "Local Ollama (gemma3:1b)",
+    "groq": "Groq cloud",
+}
+default_provider_label = provider_labels.get(config["llm_provider"], provider_labels["ollama"])
+selected_provider_label = st.segmented_control(
+    "Model",
+    options=list(provider_labels.values()),
+    default=default_provider_label,
+    key="chat_model_provider",
+    help="Choose local Ollama or hosted Groq for test-case generation.",
+)
+selected_provider = "groq" if selected_provider_label == provider_labels["groq"] else "ollama"
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -48,6 +63,7 @@ if prompt:
         response = "Please include a Jira ticket key in the request, for example `QA-102`."
     else:
         config = load_config()
+        config["llm_provider"] = selected_provider
         try:
             jira = JiraClient(
                 config["jira_url"],
