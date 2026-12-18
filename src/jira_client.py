@@ -52,6 +52,9 @@ class JiraClient:
     def __init__(self, base_url, email, api_token, timeout=30):
         if not base_url or not email or not api_token:
             raise JiraClientError("Jira URL, email, and API token must be configured.")
+        base_url = str(base_url).strip()
+        if "://" not in base_url:
+            base_url = f"https://{base_url}"
         self.base_url = base_url.rstrip("/")
         self.email = email
         self.api_token = api_token

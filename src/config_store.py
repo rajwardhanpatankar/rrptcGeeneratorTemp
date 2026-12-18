@@ -77,7 +77,10 @@ def load_config():
         config["llm_provider"] = "ollama"
     config["ollama_model"] = "gemma3:1b"
     config["ollama_url"] = str(config["ollama_url"]).rstrip("/")
-    config["jira_url"] = str(config["jira_url"]).rstrip("/")
+    jira_url = str(config["jira_url"]).strip()
+    if jira_url and "://" not in jira_url:
+        jira_url = f"https://{jira_url}"
+    config["jira_url"] = jira_url.rstrip("/")
     return config
 
 
