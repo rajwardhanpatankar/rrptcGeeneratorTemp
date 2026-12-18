@@ -61,14 +61,16 @@ def load_config():
     runtime = _load_runtime_config()
     config = deepcopy(DEFAULTS)
 
+    for key in DEFAULTS:
+        if key in runtime and runtime[key] not in (None, ""):
+            config[key] = runtime[key]
+
+    # Environment values are authoritative. This prevents stale values in
+    # config.json from overriding a correctly configured .env or process env.
     for key, env_names in ENV_MAP.items():
         env_value = _first_env(env_names)
         if env_value is not None:
             config[key] = env_value
-
-    for key in DEFAULTS:
-        if key in runtime and runtime[key] not in (None, ""):
-            config[key] = runtime[key]
 
     config["llm_provider"] = str(config["llm_provider"]).strip().lower()
     if config["llm_provider"] not in ("ollama", "groq"):
