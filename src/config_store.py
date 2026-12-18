@@ -19,7 +19,7 @@ DEFAULTS = {
     "ollama_token": "",
     "ollama_model": "gemma3:1b",
     "groq_api_token": "",
-    "groq_model": "openai/gpt-oss-20b",
+    "groq_model": "qwen/qwen3.8-27b",
     "llm_provider": "ollama",
     "acceptance_criteria_field": "",
 }

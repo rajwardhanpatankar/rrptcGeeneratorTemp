@@ -54,27 +54,35 @@ class LLMClient:
         if not token:
             raise LLMClientError("Groq is selected but GROQ_API_TOKEN is not configured.")
 
-        try:
-            response = requests.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                json={
-                    "model": self.config["groq_model"],
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.2,
-                },
-                headers={
-                    "Authorization": f"Bearer {token}",
-                    "Content-Type": "application/json",
-                },
-                timeout=self.timeout,
-            )
-        except requests.RequestException as exc:
-            raise LLMClientError(f"Could not reach Groq: {exc}") from exc
+        payload = {
+            "model": self.config["groq_model"],
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+            "max_tokens": 4096,
+        }
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
 
-        if not response.ok:
-            raise LLMClientError(f"Groq returned HTTP {response.status_code}.")
-        try:
-            content = response.json()["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise LLMClientError("Groq returned an invalid response.") from exc
-        return content
+        for attempt in range(2):
+            try:
+                response = requests.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    json=payload,
+                    headers=headers,
+                    timeout=self.timeout,
+                )
+            except requests.RequestException as exc:
+                raise LLMClientError(f"Could not reach Groq: {exc}") from exc
+
+            if not response.ok:
+                raise LLMClientError(f"Groq returned HTTP {response.status_code}.")
+            try:
+                content = response.json()["choices"][0]["message"]["content"]
+            except (ValueError, KeyError, IndexError, TypeError) as exc:
+                raise LLMClientError("Groq returned an invalid response.") from exc
+            if content and content.strip():
+                return content
+
+        raise LLMClientError("Groq returned empty output twice. Try another Groq model or retry.")
